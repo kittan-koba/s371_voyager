@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Wiki</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f7f6f3;
+    --bg3: #f0efe9;
+    --text: #1a1a18;
+    --text2: #6b6a63;
+    --text3: #9b9a93;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --purple: #EEEDFE;
+    --purple-mid: #AFA9EC;
+    --purple-dark: #534AB7;
+    --purple-text: #3C3489;
+    --accent: #7F77DD;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1c;
+      --bg2: #272724;
+      --bg3: #2f2f2b;
+      --text: #e8e7df;
+      --text2: #9b9a93;
+      --text3: #6b6a63;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.18);
+      --purple: #2a2660;
+      --purple-mid: #534AB7;
+      --purple-dark: #AFA9EC;
+      --purple-text: #CECBF6;
+      --accent: #7F77DD;
+    }
+  }
+
+  body {
+    font-family: -apple-system, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+    background: var(--bg3);
+    color: var(--text);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border2);
+    padding: 0 20px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  header h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+  header .subtitle { font-size: 12px; color: var(--text3); }
+
+  .layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 240px;
+    background: var(--bg);
+    border-right: 0.5px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .sidebar-top { padding: 12px; border-bottom: 0.5px solid var(--border); }
+  .search-input {
+    width: 100%;
+    padding: 7px 10px;
+    font-size: 13px;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    background: var(--bg2);
+    color: var(--text);
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .tag-section { padding: 10px 12px; border-bottom: 0.5px solid var(--border); }
+  .tag-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag-pill {
+    font-size: 11px; padding: 3px 8px; border-radius: 20px; cursor: pointer;
+    border: 0.5px solid var(--border); background: var(--bg2); color: var(--text2);
+    transition: all 0.15s;
+  }
+  .tag-pill:hover { border-color: var(--accent); color: var(--purple-text); }
+  .tag-pill.active { background: var(--purple); border-color: var(--purple-mid); color: var(--purple-text); }
+  .article-list { flex: 1; overflow-y: auto; padding: 6px; }
+  .article-item {
+    padding: 9px 10px; border-radius: var(--radius); cursor: pointer;
+    margin-bottom: 2px; transition: background 0.1s; user-select: none;
+  }
+  .article-item:hover { background: var(--bg2); }
+  .article-item.active { background: var(--bg2); outline: 0.5px solid var(--border2); }
+  .article-item-title { font-size: 13px; font-weight: 500; margin-bottom: 4px; line-height: 1.3; }
+  .article-item-tags { display: flex; gap: 3px; flex-wrap: wrap; }
+  .mini-tag { font-size: 10px; padding: 1px 6px; border-radius: 20px; background: var(--purple); color: var(--purple-text); }
+  .new-btn {
+    margin: 8px; padding: 8px; font-size: 13px; text-align: center;
+    border: 0.5px solid var(--border2); border-radius: var(--radius);
+    background: transparent; color: var(--text2); cursor: pointer; transition: all 0.15s;
+  }
+  .new-btn:hover { background: var(--purple); border-color: var(--purple-mid); color: var(--purple-text); }
+
+  /* Main */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .toolbar {
+    padding: 10px 20px; border-bottom: 0.5px solid var(--border);
+    display: flex; align-items: center; gap: 8px; background: var(--bg); flex-shrink: 0;
+  }
+  .toolbar-title { font-size: 14px; font-weight: 500; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn {
+    padding: 5px 12px; font-size: 12px; border: 0.5px solid var(--border2);
+    border-radius: var(--radius); background: var(--bg); color: var(--text);
+    cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg2); }
+  .btn.primary { background: var(--purple); border-color: var(--purple-mid); color: var(--purple-text); }
+  .btn.primary:hover { background: var(--purple-mid); color: #fff; }
+  .btn.danger { color: #c0392b; border-color: #e0a0a0; }
+  .btn.danger:hover { background: #fdf0f0; }
+
+  .content-area { flex: 1; overflow-y: auto; padding: 24px 28px; background: var(--bg); }
+
+  /* Empty state */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100%; color: var(--text3); gap: 10px; text-align: center;
+  }
+  .empty-icon { font-size: 36px; }
+  .empty-title { font-size: 15px; font-weight: 500; color: var(--text2); }
+  .empty-sub { font-size: 13px; }
+
+  /* View mode */
+  .article-meta { font-size: 12px; color: var(--text3); margin-bottom: 8px; }
+  .article-tags-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 18px; }
+  .view-tag { font-size: 12px; padding: 3px 10px; border-radius: 20px; background: var(--purple); color: var(--purple-text); }
+
+  /* Markdown */
+  .md-body { font-size: 14px; line-height: 1.85; color: var(--text); }
+  .md-body h1 { font-size: 22px; font-weight: 600; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 0.5px solid var(--border); }
+  .md-body h2 { font-size: 17px; font-weight: 600; margin: 24px 0 10px; padding-bottom: 5px; border-bottom: 0.5px solid var(--border); }
+  .md-body h3 { font-size: 15px; font-weight: 600; margin: 18px 0 8px; }
+  .md-body p { margin: 0 0 12px; }
+  .md-body ul, .md-body ol { margin: 0 0 12px; padding-left: 22px; }
+  .md-body li { margin-bottom: 4px; }
+  .md-body code {
+    font-family: 'SFMono-Regular', 'Consolas', monospace; font-size: 12px;
+    background: var(--bg2); border: 0.5px solid var(--border); border-radius: 4px; padding: 1px 5px;
+  }
+  .md-body pre {
+    background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px; overflow-x: auto; margin: 0 0 14px;
+  }
+  .md-body pre code { background: none; border: none; padding: 0; font-size: 12px; line-height: 1.7; }
+  .md-body blockquote {
+    border-left: 3px solid var(--accent); padding-left: 14px;
+    margin: 0 0 12px; color: var(--text2); font-style: italic;
+  }
+  .md-body table { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 13px; }
+  .md-body th { background: var(--bg2); font-weight: 600; text-align: left; padding: 8px 12px; border: 0.5px solid var(--border2); }
+  .md-body td { padding: 8px 12px; border: 0.5px solid var(--border); }
+  .md-body tr:hover td { background: var(--bg2); }
+  .md-body img { max-width: 100%; border-radius: var(--radius); border: 0.5px solid var(--border); margin: 6px 0 12px; display: block; }
+  .md-body hr { border: none; border-top: 0.5px solid var(--border); margin: 18px 0; }
+  .md-body strong { font-weight: 600; }
+  .md-body a { color: var(--accent); text-decoration: underline; }
+
+  /* Edit mode */
+  .edit-wrap { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+  .edit-input {
+    width: 100%; padding: 8px 10px; font-size: 14px;
+    border: 0.5px solid var(--border2); border-radius: var(--radius);
+    background: var(--bg); color: var(--text); outline: none;
+  }
+  .edit-input:focus { border-color: var(--accent); }
+  .edit-tabs {
+    display: flex; border: 0.5px solid var(--border2); border-radius: var(--radius);
+    overflow: hidden; width: fit-content;
+  }
+  .edit-tab {
+    padding: 5px 14px; font-size: 12px; cursor: pointer;
+    border: none; background: var(--bg); color: var(--text2);
+  }
+  .edit-tab.active { background: var(--purple); color: var(--purple-text); font-weight: 500; }
+  .edit-textarea {
+    width: 100%; flex: 1; min-height: 300px; padding: 12px 14px;
+    font-size: 13px; line-height: 1.8;
+    border: 0.5px solid var(--border2); border-radius: var(--radius);
+    background: var(--bg); color: var(--text); resize: vertical;
+    font-family: 'SFMono-Regular', 'Consolas', monospace; outline: none;
+  }
+  .edit-textarea:focus { border-color: var(--accent); }
+  .preview-box {
+    flex: 1; min-height: 300px; border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px; overflow-y: auto; background: var(--bg);
+  }
+  .tag-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .tag-chip {
+    font-size: 12px; padding: 3px 10px; border-radius: 20px;
+    background: var(--purple); color: var(--purple-text);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .tag-chip button {
+    background: none; border: none; cursor: pointer;
+    color: var(--purple-dark); font-size: 15px; line-height: 1; padding: 0;
+  }
+  .img-hint { font-size: 11px; color: var(--text3); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .sidebar { width: 180px; }
+    .content-area { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🪐Voyager Wiki</h1>
+  <span class="subtitle">身内専用</span>
+</header>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-top">
+      <input class="search-input" type="text" id="searchInput" placeholder="記事を検索...">
+    </div>
+    <div class="tag-section">
+      <div class="tag-label">タグで絞り込む</div>
+      <div class="tag-list" id="tagList"></div>
+    </div>
+    <div class="article-list" id="articleList"></div>
+    <button class="new-btn" id="newBtn">＋ 新しい記事を作成</button>
+  </div>
+
+  <div class="main">
+    <div class="toolbar">
+      <span class="toolbar-title" id="toolbarTitle">記事を選択してください</span>
+      <div id="toolbarActions" style="display:flex;gap:6px"></div>
+    </div>
+    <div class="content-area" id="contentArea">
+      <div class="empty-state">
+        <div class="empty-icon">📖</div>
+        <div class="empty-title">記事を選択するか、新規作成してください</div>
+        <div class="empty-sub">左の「＋ 新しい記事を作成」から始めましょう</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+marked.setOptions({ breaks: true, gfm: true });
+
+function renderMd(src) {
+  try { return marked.parse(src || ''); } catch(e) { return '<pre>' + esc(src) + '</pre>'; }
+}
+
+const SAMPLE = [
+  { id: 1, title: "ボス攻略：龍神オメガ", tags: ["攻略","ボス","レイド"], updated: "2026-04-20", body: `## 概要\n龍神オメガは**第4層**のボスです。フェーズ移行が複雑なため、事前に動きを覚えておきましょう。\n\n## フェーズ表\n\n| フェーズ | HP目安 | 主な技 |\n|--------|--------|------|\n| Ph.1 | 100%〜60% | 龍爪・全体AoE |\n| Ph.2 | 60%〜30% | 龍の咆哮・デバフ付与 |\n| Ph.3 | 30%〜0% | 滅竜炎（全体大ダメージ） |\n\n## 注意点\n- デバフ「竜毒」は重ならないよう**散開**\n- タンクは2人で必ずスイッチを行う\n\n\`\`\`\n散開位置（北基準）\n  MT  H1\n  OT  H2\nD1 D2 D3 D4\n\`\`\`` },
+  { id: 2, title: "ジョブ別おすすめ装備（Lv90）", tags: ["装備","ジョブ","情報"], updated: "2026-04-18", body: `## ヒーラー\n\n| ジョブ | 優先ステ | 備考 |\n|------|--------|-----|\n| 白魔道士 | 直接回復強化 | スペル連打が強い |\n| 学者 | MP効率 | フェアリー活用 |\n| 賢者 | 魔法攻撃力 | DPSも意識 |\n\n## タンク\n\n\`\`\`\n暗黒騎士 → 魔法防御装備を優先\nガンブレイカー → バランス型推奨\n戦士 → HP最大化\n\`\`\`\n\n## DPS\n- **忍者**：速度特化、GCD2.1秒以下を目安に\n- **竜騎士**：クリティカル特化ビルド\n- **黒魔道士**：詠唱速度 > クリティカル` },
+  { id: 3, title: "ギャザクラ週課まとめ", tags: ["週課","ギャザクラ","情報"], updated: "2026-04-15", body: `## 毎週こなすべきコンテンツ\n\n1. クラフターの魂 × 3回\n2. ギャザラーの依頼 × 20回\n3. 素材収集（HQ）× 各10個\n\n## おすすめ順番\n\n> 火曜リセット後すぐに素材収集 → 週末にクラフト → 月曜に依頼消化\n\n## 画像の埋め込み方\n\n本文中に \`![説明](画像URL)\` と書くと画像が表示されます。\n\n---\n\n**ログインボーナスを必ず受け取ること！**` },
+];
+
+let articles = (() => { try { return JSON.parse(localStorage.getItem('gamewiki_v3') || 'null') || SAMPLE; } catch(e) { return SAMPLE; } })();
+let nextId = Math.max(...articles.map(a => a.id), 0) + 1;
+let selectedId = null;
+let mode = 'view';
+let editData = {};
+let editTab = 'write';
+let activeTag = null;
+
+function saveData() { try { localStorage.setItem('gamewiki_v3', JSON.stringify(articles)); } catch(e) {} }
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function getAllTags() {
+  const s = new Set();
+  articles.forEach(a => a.tags.forEach(t => s.add(t)));
+  return [...s];
+}
+
+function filtered() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  return articles.filter(a => {
+    const mq = !q || a.title.toLowerCase().includes(q) || a.body.toLowerCase().includes(q) || a.tags.some(t => t.includes(q));
+    const mt = !activeTag || a.tags.includes(activeTag);
+    return mq && mt;
+  });
+}
+
+function renderSidebar() {
+  const tags = getAllTags();
+  document.getElementById('tagList').innerHTML = tags.map(t =>
+    `<span class="tag-pill${activeTag===t?' active':''}" onclick="selectTag('${esc(t)}')">${esc(t)}</span>`
+  ).join('');
+  const items = filtered();
+  const list = document.getElementById('articleList');
+  if (!items.length) { list.innerHTML = '<div style="padding:12px;font-size:12px;color:var(--text3)">記事が見つかりません</div>'; return; }
+  list.innerHTML = items.map(a => `
+    <div class="article-item${a.id===selectedId?' active':''}" onclick="selectArticle(${a.id})">
+      <div class="article-item-title">${esc(a.title)}</div>
+      <div class="article-item-tags">${a.tags.map(t=>`<span class="mini-tag">${esc(t)}</span>`).join('')}</div>
+    </div>`).join('');
+}
+
+function renderContent() {
+  const area = document.getElementById('contentArea');
+  const toolbar = document.getElementById('toolbarTitle');
+  const actions = document.getElementById('toolbarActions');
+
+  if (mode === 'new' || mode === 'edit') {
+    const base = mode==='new' ? {title:'',body:'',tags:[]} : articles.find(a=>a.id===selectedId);
+    const art = {...base, ...editData};
+    toolbar.textContent = mode==='new' ? '新しい記事' : '編集中';
+    actions.innerHTML = `<button class="btn primary" onclick="saveArticle()">保存</button><button class="btn" onclick="cancelEdit()">キャンセル</button>`;
+    const tagsHtml = (art.tags||[]).map(t=>`<span class="tag-chip">${esc(t)}<button onclick="removeEditTag('${esc(t)}')">×</button></span>`).join('');
+    const editorHtml = editTab==='preview'
+      ? `<div class="preview-box md-body">${renderMd(art.body)}</div>`
+      : `<textarea class="edit-textarea" id="editBody" placeholder="Markdownで書けます。\n\n## 見出し\n**太字** *斜体*\n\n| 列1 | 列2 |\n|---|---|\n| A | B |\n\n\`\`\`\nコードブロック\n\`\`\`\n\n![画像の説明](https://example.com/image.png)">${esc(art.body)}</textarea>`;
+    area.innerHTML = `<div class="edit-wrap">
+      <input class="edit-input" id="editTitle" placeholder="記事タイトル" value="${esc(art.title)}">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="tag-row" id="editTags">${tagsHtml}</div>
+        <input class="edit-input" id="editTagInput" placeholder="タグを追加（Enterで確定）" style="width:180px;flex-shrink:0">
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="edit-tabs">
+          <button class="edit-tab${editTab==='write'?' active':''}" onclick="switchTab('write')">編集</button>
+          <button class="edit-tab${editTab==='preview'?' active':''}" onclick="switchTab('preview')">プレビュー</button>
+        </div>
+        <span class="img-hint">画像: ![説明](URL) と書くと埋め込まれます</span>
+      </div>
+      ${editorHtml}
+    </div>`;
+    const ti = document.getElementById('editTagInput');
+    if (ti) ti.addEventListener('keydown', e => { if (e.key==='Enter') { e.preventDefault(); addEditTag(); } });
+    return;
+  }
+
+  if (!selectedId) {
+    toolbar.textContent = '記事を選択してください';
+    actions.innerHTML = '';
+    area.innerHTML = `<div class="empty-state"><div class="empty-icon">📖</div><div class="empty-title">記事を選択するか、新規作成してください</div><div class="empty-sub">左の「＋ 新しい記事を作成」から始めましょう</div></div>`;
+    return;
+  }
+
+  const art = articles.find(a => a.id===selectedId);
+  if (!art) { toolbar.textContent=''; actions.innerHTML=''; area.innerHTML=''; return; }
+  toolbar.textContent = art.title;
+  actions.innerHTML = `<button class="btn primary" onclick="startEdit()">編集</button><button class="btn danger" onclick="deleteArticle()">削除</button>`;
+  area.innerHTML = `
+    <div class="article-meta">更新日: ${esc(art.updated)}</div>
+    <div class="article-tags-row">${art.tags.map(t=>`<span class="view-tag">${esc(t)}</span>`).join('')}</div>
+    <div class="md-body">${renderMd(art.body)}</div>`;
+}
+
+function selectArticle(id) { selectedId=id; mode='view'; editData={}; editTab='write'; renderSidebar(); renderContent(); }
+function selectTag(t) { activeTag = activeTag===t ? null : t; renderSidebar(); }
+function startEdit() { mode='edit'; editData={}; editTab='write'; renderContent(); }
+function cancelEdit() { mode='view'; editData={}; editTab='write'; renderContent(); }
+
+function switchTab(tab) {
+  if (editTab===tab) return;
+  const b = document.getElementById('editBody'); if (b) editData.body = b.value;
+  const ti = document.getElementById('editTitle'); if (ti) editData.title = ti.value;
+  editTab = tab; renderContent();
+}
+
+function addEditTag() {
+  const inp = document.getElementById('editTagInput');
+  const val = inp?.value.trim(); if (!val) return;
+  const base = editData.tags !== undefined ? editData.tags : (articles.find(a=>a.id===selectedId)?.tags||[]);
+  if (!base.includes(val)) { editData.tags = [...base, val]; }
+  const ti = document.getElementById('editTitle'); if (ti) editData.title = ti.value;
+  const b = document.getElementById('editBody'); if (b) editData.body = b.value;
+  if (inp) inp.value = '';
+  renderContent();
+  setTimeout(() => { const i=document.getElementById('editTagInput'); if(i) i.focus(); }, 0);
+}
+
+function removeEditTag(t) {
+  const base = editData.tags !== undefined ? editData.tags : (articles.find(a=>a.id===selectedId)?.tags||[]);
+  editData.tags = base.filter(x=>x!==t);
+  const ti = document.getElementById('editTitle'); if (ti) editData.title = ti.value;
+  const b = document.getElementById('editBody'); if (b) editData.body = b.value;
+  renderContent();
+}
+
+function saveArticle() {
+  const title = document.getElementById('editTitle')?.value.trim();
+  const body = document.getElementById('editBody')?.value ?? editData.body ?? '';
+  if (!title) { alert('タイトルを入力してください'); return; }
+  const tags = editData.tags !== undefined ? editData.tags : (mode==='edit' ? articles.find(a=>a.id===selectedId)?.tags : []) || [];
+  const today = new Date().toISOString().split('T')[0];
+  if (mode === 'new') {
+    articles.unshift({ id: nextId++, title, tags, body, updated: today });
+    selectedId = articles[0].id;
+  } else {
+    const idx = articles.findIndex(a => a.id===selectedId);
+    articles[idx] = { ...articles[idx], title, tags, body, updated: today };
+  }
+  mode='view'; editData={}; editTab='write';
+  saveData(); renderSidebar(); renderContent();
+}
+
+function deleteArticle() {
+  if (!confirm('この記事を削除しますか？')) return;
+  articles = articles.filter(a => a.id!==selectedId);
+  selectedId=null; mode='view'; editData={};
+  saveData(); renderSidebar(); renderContent();
+}
+
+document.getElementById('newBtn').addEventListener('click', () => {
+  selectedId=null; mode='new'; editData={tags:[]}; editTab='write';
+  renderSidebar(); renderContent();
+});
+document.getElementById('searchInput').addEventListener('input', () => renderSidebar());
+
+renderSidebar();
+renderContent();
+</script>
+</body>
+</html>
